@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
+import { assertAllowedSeedTarget } from "../src/config/seed-target.js";
 import {
   CareRequestStatus,
   Gender,
@@ -11,8 +12,8 @@ import {
   Region,
   ServiceType,
 } from "../src/generated/prisma/client.js";
-import { assertAllowedSeedTarget } from "../src/config/seed-target.js";
 import { hashPassword } from "../src/utils/password.js";
+import { assertEmptyProductionSeedDatabase } from "./seed-protection.js";
 
 type SeedUser = {
   nickname: string;
@@ -117,13 +118,21 @@ const seedTarget = assertAllowedSeedTarget({
   databaseUrl: connectionString,
   potDevRdsHost: process.env.POT_DEV_RDS_HOST,
   potDevSeedConfirmation: process.env.POT_DEV_SEED_CONFIRMATION,
+  potProdRdsHost: process.env.POT_PROD_RDS_HOST,
+  potProdSeedConfirmation: process.env.POT_PROD_SEED_CONFIRMATION,
 });
 
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log(`시딩 대상 확인: ${seedTarget.kind === "local" ? "로컬 pot" : "개발 RDS pot_dev"}`);
+  const targetLabels = {
+    local: "로컬 pot",
+    "development-rds": "개발 RDS pot_dev",
+    "production-rds": "운영 RDS pot",
+  };
+
+  console.log(`시딩 대상 확인: ${targetLabels[seedTarget.kind]}`);
 
   const json = await readFile(new URL("./data/pot-seed.json", import.meta.url), "utf8");
   const data = JSON.parse(json) as SeedData;
@@ -145,6 +154,10 @@ async function main() {
 
   await prisma.$transaction(
     async (tx) => {
+      if (seedTarget.kind === "production-rds") {
+        await assertEmptyProductionSeedDatabase(tx);
+      }
+
       const ownerIdByIndex = new Map<number, bigint>();
       const sitterIdByIndex = new Map<number, bigint>();
       const careRequestIdByIndex = new Map<number, bigint>();
