@@ -8,7 +8,7 @@
 
 Node.js · Express · TypeScript · PostgreSQL
 
-[서비스 바로가기 (Preview)](https://pot-fe-git-develop-plantontrust.vercel.app/) ·
+[서비스 바로가기](https://pot-fe.vercel.app/) ·
 [프로젝트 소개](https://github.com/fs14-pot-team2) ·
 [Frontend](https://github.com/fs14-pot-team2/pot-fe)
 
@@ -539,7 +539,7 @@ sequenceDiagram
 | EventBridge Scheduler | 정기 작업 실행                       |
 | CodeBuild             | 개발 DB 마이그레이션                 |
 | IAM / OIDC            | 접근 권한 및 임시 AWS 인증           |
-| Systems Manager       | 서버 접근 및 DB 포트포워딩           |
+| Systems Manager       | 서버 접근 및 운영 DB 마이그레이션    |
 | CloudWatch            | 서버 및 예약 작업 로그               |
 | VPC                   | AWS 리소스 네트워크 구성             |
 
@@ -550,14 +550,15 @@ sequenceDiagram
 - 배포 및 정기 갱신을 통한 도메인·인증서 관리
 - RDS CA 인증서 자동 설치 배포 설정
 - RDS TLS 연결 시 인증서 및 호스트 이름 검증
-- 개발 DB와 운영 DB를 구분하여 관리
+- 개발 DB `pot_dev`와 운영 DB `pot`을 구분하여 관리
+- 운영 환경은 Elastic IP와 DuckDNS 도메인을 연결
 
 <br />
 
-### 개발 환경 CI/CD
+### CI/CD 및 마이그레이션
 
-코드 품질 검사와 데이터베이스 마이그레이션을
-서버 배포 과정과 연계하여 자동화했습니다.
+코드 품질과 통합 테스트를 검증한 후 환경별 마이그레이션과 배포를 진행합니다.
+아래는 개발 환경에 구성된 경로이며, 현재 자동 배포는 중단된 상태입니다.
 
 ```mermaid
 flowchart TD
@@ -604,8 +605,9 @@ flowchart TD
 - 마이그레이션 실패 시 후속 배포 중단
 - GitHub Actions OIDC 기반 AWS 인증
 
-운영 전환을 위한 별도 DB 마이그레이션 및 배포 파이프라인을
-준비하고 있으며, 개발 환경의 자동화 구조와 구분하여 관리합니다.
+운영 환경은 `main`에서 별도 설정을 활성화한 경우 S3 아티팩트를 사용해
+Systems Manager로 마이그레이션을 실행하고 성공 후 Elastic Beanstalk에 배포합니다.
+개발 환경은 CodeBuild를 사용하며, 실행 여부는 GitHub Actions 변수로 제어합니다.
 
 **관련 코드**
 
