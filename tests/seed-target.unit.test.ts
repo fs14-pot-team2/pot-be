@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { assertAllowedSeedTarget } from "../src/config/seed-target.js";
 
 const RDS_HOST = "pot-dev.abc123.ap-northeast-2.rds.amazonaws.com";
+const PROD_RDS_HOST = "pot-prod.abc123.ap-northeast-2.rds.amazonaws.com";
 
 describe("assertAllowedSeedTarget", () => {
   it("localhost의 pot 데이터베이스를 허용한다", () => {
@@ -56,7 +57,23 @@ describe("assertAllowedSeedTarget", () => {
     });
   });
 
-  it("원격 운영 pot 데이터베이스를 차단한다", () => {
+  it("명시적으로 승인한 운영 RDS의 pot 데이터베이스를 허용한다", () => {
+    const target = assertAllowedSeedTarget({
+      databaseUrl: `postgresql://postgres:password@${PROD_RDS_HOST}:5432/pot?schema=public`,
+      potDevRdsHost: undefined,
+      potDevSeedConfirmation: undefined,
+      potProdRdsHost: PROD_RDS_HOST,
+      potProdSeedConfirmation: "pot",
+    });
+
+    assert.deepEqual(target, {
+      kind: "production-rds",
+      databaseName: "pot",
+      hostname: PROD_RDS_HOST,
+    });
+  });
+
+  it("개발 RDS 승인만으로는 운영 pot 데이터베이스를 시딩할 수 없다", () => {
     assert.throws(
       () =>
         assertAllowedSeedTarget({
@@ -64,11 +81,67 @@ describe("assertAllowedSeedTarget", () => {
           potDevRdsHost: RDS_HOST,
           potDevSeedConfirmation: "pot_dev",
         }),
-      /원격 pot 데이터베이스/,
+      /POT_PROD_RDS_HOST/,
     );
   });
 
-  it("pot_dev가 아닌 원격 데이터베이스를 차단한다", () => {
+  it("예상 RDS 호스트와 다른 운영 pot 데이터베이스를 차단한다", () => {
+    assert.throws(
+      () =>
+        assertAllowedSeedTarget({
+          databaseUrl: `postgresql://postgres:password@${RDS_HOST}:5432/pot`,
+          potDevRdsHost: undefined,
+          potDevSeedConfirmation: undefined,
+          potProdRdsHost: PROD_RDS_HOST,
+          potProdSeedConfirmation: "pot",
+        }),
+      /POT_PROD_RDS_HOST/,
+    );
+  });
+
+  it("AWS RDS가 아닌 원격 운영 pot 데이터베이스를 차단한다", () => {
+    assert.throws(
+      () =>
+        assertAllowedSeedTarget({
+          databaseUrl: "postgresql://postgres:password@db.example.com:5432/pot",
+          potDevRdsHost: undefined,
+          potDevSeedConfirmation: undefined,
+          potProdRdsHost: "db.example.com",
+          potProdSeedConfirmation: "pot",
+        }),
+      /AWS RDS PostgreSQL 호스트/,
+    );
+  });
+
+  it("명시적 승인 값이 없는 운영 RDS를 차단한다", () => {
+    assert.throws(
+      () =>
+        assertAllowedSeedTarget({
+          databaseUrl: `postgresql://postgres:password@${PROD_RDS_HOST}:5432/pot`,
+          potDevRdsHost: undefined,
+          potDevSeedConfirmation: undefined,
+          potProdRdsHost: PROD_RDS_HOST,
+          potProdSeedConfirmation: undefined,
+        }),
+      /POT_PROD_SEED_CONFIRMATION=pot/,
+    );
+  });
+
+  it("잘못된 승인 값을 입력한 운영 RDS를 차단한다", () => {
+    assert.throws(
+      () =>
+        assertAllowedSeedTarget({
+          databaseUrl: `postgresql://postgres:password@${PROD_RDS_HOST}:5432/pot`,
+          potDevRdsHost: undefined,
+          potDevSeedConfirmation: undefined,
+          potProdRdsHost: PROD_RDS_HOST,
+          potProdSeedConfirmation: "pot_dev",
+        }),
+      /POT_PROD_SEED_CONFIRMATION=pot/,
+    );
+  });
+
+  it("허용되지 않은 원격 데이터베이스를 차단한다", () => {
     assert.throws(
       () =>
         assertAllowedSeedTarget({
@@ -76,7 +149,7 @@ describe("assertAllowedSeedTarget", () => {
           potDevRdsHost: RDS_HOST,
           potDevSeedConfirmation: "pot_dev",
         }),
-      /pot_dev 데이터베이스/,
+      /원격 시딩은 pot_dev 또는 승인된 pot 데이터베이스/,
     );
   });
 
@@ -115,6 +188,22 @@ describe("assertAllowedSeedTarget", () => {
       /POT_DEV_SEED_CONFIRMATION=pot_dev/,
     );
   });
+
+  for (const param of ["host", "port", "database", "connectionString"]) {
+    it(`DATABASE_URL의 ${param} 접속 대상 변경 옵션을 차단한다`, () => {
+      assert.throws(
+        () =>
+          assertAllowedSeedTarget({
+            databaseUrl: `postgresql://postgres:password@${PROD_RDS_HOST}:5432/pot?${param}=unexpected`,
+            potDevRdsHost: undefined,
+            potDevSeedConfirmation: undefined,
+            potProdRdsHost: PROD_RDS_HOST,
+            potProdSeedConfirmation: "pot",
+          }),
+        /DATABASE_URL의 접속 대상 변경 옵션/,
+      );
+    });
+  }
 
   it("DATABASE_URL이 없거나 PostgreSQL URL이 아니면 차단한다", () => {
     assert.throws(

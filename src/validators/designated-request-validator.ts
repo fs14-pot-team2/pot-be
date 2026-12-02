@@ -1,18 +1,25 @@
 import AppError from "../errors/app-error.js";
 import { parseBigId } from "../utils/bigint.js";
+import { containsNullByte } from "../utils/db-string-validation.js";
 
 export function validateCreateDesignatedRequest(body: unknown): bigint {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new AppError("INVALID_REQUEST");
   }
 
-  const sitterId = parseBigId((body as Record<string, unknown>).sitterId);
+  const { sitterId } = body as Record<string, unknown>;
 
-  if (sitterId === null) {
+  if (sitterId === undefined) {
     throw new AppError("INVALID_REQUEST");
   }
 
-  return sitterId;
+  const parsedSitterId = parseBigId(sitterId);
+
+  if (parsedSitterId === null) {
+    throw new AppError("INVALID_ID");
+  }
+
+  return parsedSitterId;
 }
 
 // 지정 요청 반려 사유 검증
@@ -27,7 +34,7 @@ export function validateRejectDesignatedRequest(body: unknown): string {
     throw new AppError("INVALID_REQUEST");
   }
 
-  if (typeof rejectionReason !== "string") {
+  if (typeof rejectionReason !== "string" || containsNullByte(rejectionReason)) {
     throw new AppError("INVALID_REJECTION_REASON");
   }
 

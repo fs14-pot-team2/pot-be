@@ -134,16 +134,6 @@ export const ERROR_DEFINITIONS = {
     message: "프로필 이미지가 올바르지 않습니다.",
     statusCode: 400,
   },
-  INVALID_IMAGE_TYPE: {
-    code: "INVALID_IMAGE_TYPE",
-    message: "jpg, jpeg, png, webp 형식의 이미지만 업로드할 수 있습니다.",
-    statusCode: 400,
-  },
-  INVALID_IMAGE_SIZE: {
-    code: "INVALID_IMAGE_SIZE",
-    message: "이미지 크기는 5MB 이하여야 합니다.",
-    statusCode: 400,
-  },
   INVALID_PROFILE_INTRODUCTION: {
     code: "INVALID_PROFILE_INTRODUCTION",
     message: "한 줄 소개가 올바르지 않습니다.",
@@ -164,11 +154,6 @@ export const ERROR_DEFINITIONS = {
     message: "올바르지 않은 서비스 유형입니다.",
     statusCode: 400,
   },
-  SERVICE_TYPE_ALREADY_EXISTS: {
-    code: "SERVICE_TYPE_ALREADY_EXISTS",
-    message: "이미 등록된 서비스 유형입니다.",
-    statusCode: 409,
-  },
   TOO_MANY_SERVICE_TYPES: {
     code: "TOO_MANY_SERVICE_TYPES",
     message: "서비스 유형은 최대 2개까지 선택할 수 있습니다.",
@@ -183,11 +168,6 @@ export const ERROR_DEFINITIONS = {
     code: "TOO_MANY_SERVICE_REGIONS",
     message: "서비스 지역은 최대 17개까지 선택할 수 있습니다.",
     statusCode: 400,
-  },
-  SERVICE_REGION_ALREADY_EXISTS: {
-    code: "SERVICE_REGION_ALREADY_EXISTS",
-    message: "이미 등록된 서비스 지역입니다.",
-    statusCode: 409,
   },
   SITTER_PROFILE_INCONSISTENT: {
     code: "SITTER_PROFILE_INCONSISTENT",

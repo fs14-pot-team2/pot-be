@@ -1,5 +1,6 @@
 import AppError from "../errors/app-error.js";
 import { isUserRole, type UserRole } from "../types/auth.js";
+import { containsNullByte } from "../utils/db-string-validation.js";
 
 export interface SignupInput {
   email: string;
@@ -27,13 +28,13 @@ export function validatePassword(password: unknown): string {
 }
 
 export function validateSignup(body: unknown): SignupInput {
-  if (typeof body !== "object" || body === null) {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new AppError("INVALID_REQUEST");
   }
 
   const { email, password, nickname, role } = body as Record<string, unknown>;
 
-  if (typeof email !== "string" || !EMAIL_REGEX.test(email)) {
+  if (typeof email !== "string" || containsNullByte(email) || !EMAIL_REGEX.test(email)) {
     throw new AppError("INVALID_EMAIL_FORMAT");
   }
   if (typeof nickname !== "string" || !NICKNAME_REGEX.test(nickname)) {
@@ -53,13 +54,13 @@ export function validateSignup(body: unknown): SignupInput {
 }
 
 export function validateLogin(body: unknown): LoginInput {
-  if (typeof body !== "object" || body === null) {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new AppError("INVALID_REQUEST");
   }
 
   const { email, password, role } = body as Record<string, unknown>;
 
-  if (typeof email !== "string" || !EMAIL_REGEX.test(email)) {
+  if (typeof email !== "string" || containsNullByte(email) || !EMAIL_REGEX.test(email)) {
     throw new AppError("INVALID_EMAIL_FORMAT");
   }
   if (typeof password !== "string" || password.length === 0) {
