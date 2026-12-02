@@ -405,7 +405,7 @@ jobs:
           # 운영 전용 SSM 문서 실행
           COMMAND_ID=$(aws ssm send-command \
             --document-name PotProdDbMigration \
-            --document-version "2" \
+            --document-version "3" \
             --instance-ids "$INSTANCE_ID" \
             --parameters \
               "artifactKey=${S3_KEY},artifactSha256=${ARTIFACT_SHA256},expectedDbName=${EXPECTED_DB_NAME},expectedDbHost=${EXPECTED_DB_HOST}" \
