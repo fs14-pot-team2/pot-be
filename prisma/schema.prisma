@@ -6,3 +6,296 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum ServiceType {
+  SHORT_CARE
+  REGULAR_CARE
+}
+
+enum Region {
+  SEOUL
+  GYEONGGI
+  INCHEON
+  GANGWON
+  CHUNGBUK
+  CHUNGNAM
+  SEJONG
+  DAEJEON
+  JEONBUK
+  JEONNAM
+  GWANGJU
+  GYEONGBUK
+  GYEONGNAM
+  DAEGU
+  ULSAN
+  BUSAN
+  JEJU
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum UserRole {
+  OWNER
+  SITTER
+}
+
+enum CareRequestStatus {
+  OPEN
+  MATCHED
+  CANCELED
+  EXPIRED
+}
+
+enum QuoteType {
+  GENERAL
+  DESIGNATED
+}
+
+enum NotificationType {
+  QUOTE_RECEIVED
+  QUOTE_UPDATED
+  DESIGNATED_REQUEST_REJECTED
+  OWNER_CARE_STARTED
+  OWNER_CARE_ENDING
+  REVIEW_AVAILABLE
+  CARE_REQUEST_EXPIRING
+  DESIGNATED_REQUEST_RECEIVED
+  QUOTE_CONFIRMED
+  REVIEW_RECEIVED
+  CARE_REQUEST_CANCELED
+  CARE_REQUEST_EXPIRED
+  SITTER_CARE_STARTED
+  SITTER_CARE_ENDING
+}
+
+enum SocialProvider {
+  KAKAO
+  GOOGLE
+}
+
+model User {
+  id                  BigInt              @id @default(autoincrement())
+  nickname            String
+  email               String
+  passwordHash        String
+  role                UserRole
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  ownerProfile        OwnerProfile?
+  sitterProfile       SitterProfile?
+  careRequests        CareRequest[]
+  designatedRequests  DesignatedRequest[]
+  ignoredRequests     IgnoredRequest[]
+  quotes              Quote[]
+  ownerConversations  Conversation[]      @relation("OwnerConversations")
+  sitterConversations Conversation[]      @relation("SitterConversations")
+  messages            Message[]
+  writtenReviews      Review[]            @relation("OwnerReviews")
+  receivedReviews     Review[]            @relation("SitterReviews")
+  notifications       Notification[]
+  socialAccounts      SocialAccount[]
+
+  @@unique([nickname, role])
+  @@unique([email, role])
+}
+
+model OwnerProfile {
+  id                    BigInt        @id @default(autoincrement())
+  userId                BigInt        @unique
+  user                  User          @relation(fields: [userId], references: [id])
+  profileImageUrl       String?
+  preferredServiceTypes ServiceType[]
+  livingRegion          Region?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+model SitterService {
+  id              BigInt        @id @default(autoincrement())
+  sitterProfileId BigInt
+  sitterProfile   SitterProfile @relation(fields: [sitterProfileId], references: [id])
+  serviceType     ServiceType
+
+  @@unique([sitterProfileId, serviceType])
+}
+
+model SitterProfile {
+  id                   BigInt                @id @default(autoincrement())
+  userId               BigInt                @unique
+  user                 User                  @relation(fields: [userId], references: [id])
+  profileImageUrl      String?
+  description          String?
+  gender               Gender
+  shortIntroduction    String
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  sitterServices       SitterService[]
+  sitterServiceRegions SitterServiceRegion[]
+}
+
+model SitterServiceRegion {
+  id              BigInt        @id @default(autoincrement())
+  sitterProfileId BigInt
+  sitterProfile   SitterProfile @relation(fields: [sitterProfileId], references: [id])
+  region          Region
+
+  @@unique([sitterProfileId, region])
+}
+
+model CareRequest {
+  id                 BigInt              @id @default(autoincrement())
+  owner              User                @relation(fields: [ownerId], references: [id])
+  ownerId            BigInt
+  serviceType        ServiceType
+  startDate          DateTime            @db.Date
+  endDate            DateTime            @db.Date
+  zonecode           String
+  address            String
+  detailAddress      String?
+  sido               String
+  sigungu            String?
+  bname              String?
+  region             Region
+  status             CareRequestStatus
+  confirmedQuoteId   BigInt?             @unique
+  confirmedQuote     Quote?              @relation("ConfirmedQuote", fields: [confirmedQuoteId], references: [id])
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  canceledAt         DateTime?
+  designatedRequests DesignatedRequest[]
+  ignoredRequests    IgnoredRequest[]
+  quotes             Quote[]             @relation("CareRequestQuotes")
+  review             Review?
+  notifications      Notification[]
+}
+
+model DesignatedRequest {
+  id              BigInt           @id @default(autoincrement())
+  careRequestId   BigInt
+  careRequest     CareRequest      @relation(fields: [careRequestId], references: [id])
+  sitterId        BigInt
+  sitter          User             @relation(fields: [sitterId], references: [id])
+  createdAt       DateTime         @default(now())
+  rejectedRequest RejectedRequest?
+  notifications   Notification[]
+
+  @@unique([careRequestId, sitterId])
+}
+
+model RejectedRequest {
+  id                  BigInt            @id @default(autoincrement())
+  designatedRequestId BigInt            @unique
+  designatedRequest   DesignatedRequest @relation(fields: [designatedRequestId], references: [id])
+  reason              String
+  createdAt           DateTime          @default(now())
+}
+
+model IgnoredRequest {
+  id            BigInt      @id @default(autoincrement())
+  careRequestId BigInt
+  careRequest   CareRequest @relation(fields: [careRequestId], references: [id])
+  sitterId      BigInt
+  sitter        User        @relation(fields: [sitterId], references: [id])
+  createdAt     DateTime    @default(now())
+
+  @@unique([careRequestId, sitterId])
+}
+
+model Quote {
+  id                 BigInt       @id @default(autoincrement())
+  careRequestId      BigInt
+  careRequest        CareRequest  @relation("CareRequestQuotes", fields: [careRequestId], references: [id])
+  sitterId           BigInt
+  sitter             User         @relation(fields: [sitterId], references: [id])
+  confirmedInRequest CareRequest? @relation("ConfirmedQuote")
+  type               QuoteType
+  price              Int
+  comment            String
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  notifications      Notification[]
+
+  @@unique([careRequestId, sitterId])
+}
+
+model Conversation {
+  id            BigInt    @id @default(autoincrement())
+  ownerId       BigInt
+  owner         User      @relation("OwnerConversations", fields: [ownerId], references: [id])
+  sitterId      BigInt
+  sitter        User      @relation("SitterConversations", fields: [sitterId], references: [id])
+  lastMessageAt DateTime
+  createdAt     DateTime  @default(now())
+  messages      Message[]
+
+  @@unique([ownerId, sitterId])
+  @@index([ownerId, lastMessageAt])
+  @@index([sitterId, lastMessageAt])
+}
+
+model Message {
+  id             BigInt       @id @default(autoincrement())
+  conversationId BigInt
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  senderId       BigInt
+  sender         User         @relation(fields: [senderId], references: [id])
+  content        String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt, id])
+  @@index([conversationId, readAt])
+}
+
+model Review {
+  id            BigInt      @id @default(autoincrement())
+  careRequestId BigInt      @unique
+  careRequest   CareRequest @relation(fields: [careRequestId], references: [id])
+  ownerId       BigInt
+  owner         User        @relation("OwnerReviews", fields: [ownerId], references: [id])
+  sitterId      BigInt
+  sitter        User        @relation("SitterReviews", fields: [sitterId], references: [id])
+  rating        Int
+  content       String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+  notifications Notification[]
+}
+
+model Notification {
+  id                  BigInt             @id @default(autoincrement())
+  recipientId         BigInt
+  recipient           User               @relation(fields: [recipientId], references: [id])
+  careRequestId       BigInt
+  careRequest         CareRequest        @relation(fields: [careRequestId], references: [id])
+  quoteId             BigInt?
+  quote               Quote?             @relation(fields: [quoteId], references: [id])
+  designatedRequestId BigInt?
+  designatedRequest   DesignatedRequest? @relation(fields: [designatedRequestId], references: [id])
+  reviewId            BigInt?
+  review              Review?            @relation(fields: [reviewId], references: [id])
+  type                NotificationType
+  message             String
+  readAt              DateTime?
+  createdAt           DateTime           @default(now())
+
+  @@index([recipientId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([recipientId, readAt])
+}
+
+model SocialAccount {
+  id             BigInt         @id @default(autoincrement())
+  userId         BigInt
+  user           User           @relation(fields: [userId], references: [id])
+  provider       SocialProvider
+  providerUserId String
+  role           UserRole
+  createdAt      DateTime       @default(now())
+
+  @@unique([provider, providerUserId, role])
+  @@unique([userId, provider])
+}

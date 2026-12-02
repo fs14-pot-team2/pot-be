@@ -150,3 +150,14 @@ vite.config.ts.timestamp-*
 
 # Prisma generated client
 src/generated/prisma/
+
+# Lambda packaging output
+.lambda-build/
+artifacts/lambda/
+
+# Prisma migration packaging output
+.migration-build/
+artifacts/migration/
+
+# macOS
+.DS_Store

@@ -7,33 +7,51 @@
     "npm": ">=11 <12"
   },
   "packageManager": "npm@11.13.0",
+  "overrides": {
+    "minimatch": "11.0.1",
+    "effect": "3.22.1"
+  },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit",
+    "test:unit": "tsx --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/generated/**\" tests/*.unit.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/generated/**\" tests/*.integration.test.ts",
     "prepare": "husky",
     "commitlint": "commitlint",
-    "dev": "tsx watch src/server.ts",
-    "postinstall": "npm run build",
+    "dev": "tsx watch src/index.ts",
+    "postinstall": "npm run prisma:generate && npm run build",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/server.js",
+    "start": "node dist/index.js",
     "prisma:validate": "prisma validate",
-    "prisma:generate": "prisma generate"
+    "prisma:generate": "prisma generate",
+    "package:lambda": "node scripts/package-lambda.mjs",
+    "package:migration": "node scripts/package-migration.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1162.0",
+    "@aws-sdk/s3-request-presigner": "3.1162.0",
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "argon2": "0.45.1",
+    "cookie-parser": "1.4.7",
     "cors": "2.8.6",
     "dotenv": "^17.2.0",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "jsonwebtoken": "9.0.3",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@eslint/js": "10.0.1",
+    "@types/cookie-parser": "1.4.10",
     "@types/cors": "2.8.19",
     "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "9.0.10",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "eslint-config-prettier": "^10.1.8",
