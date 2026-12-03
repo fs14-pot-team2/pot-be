@@ -188,19 +188,37 @@ describe("받았던 견적 이력 목록 조회", () => {
       );
     });
 
-    // 다른 팟오너가 소유한 돌봄 요청 ID를 커서로 전달하면 페이지네이션 오류 반환
-    it("다른 팟오너 소유 커서는 INVALID_PAGE_PARAMETER를 반환한다", async () => {
-      const { ownerId } = await createTestRequest();
-      const { careRequestId } = await createTestRequest();
+    // 소유권 및 상태 조회 조건을 충족하지 않는 돌봄 요청 ID를 커서로 전달하면 페이지네이션 오류 반환
+    it("조회 대상이 아닌 커서는 INVALID_PAGE_PARAMETER를 반환한다", async () => {
+      const { ownerId, careRequestId: matchedRequestId } = await createTestRequest();
+      const { careRequestId: otherOwnerRequestId } = await createTestRequest();
 
-      await assert.rejects(
-        getCareRequestQuotesHistoryByOwner(ownerId, {
-          cursor: careRequestId,
-          limit: 4,
-          status: null,
-        }),
-        assertAppError("INVALID_PAGE_PARAMETER", 400),
-      );
+      const openRequest = await createTestCareRequest(ownerId, "OPEN");
+      const canceledRequest = await createTestCareRequest(ownerId, "CANCELED");
+      const expiredRequest = await createTestCareRequest(ownerId, "EXPIRED");
+
+      const invalidCursorCases = [
+        { cursor: otherOwnerRequestId, status: null },
+        { cursor: openRequest.id, status: null },
+        { cursor: openRequest.id, status: "MATCHED" },
+        { cursor: openRequest.id, status: "EXPIRED" },
+        { cursor: canceledRequest.id, status: null },
+        { cursor: canceledRequest.id, status: "MATCHED" },
+        { cursor: canceledRequest.id, status: "EXPIRED" },
+        { cursor: matchedRequestId, status: "EXPIRED" },
+        { cursor: expiredRequest.id, status: "MATCHED" },
+      ] as const;
+
+      for (const { cursor, status } of invalidCursorCases) {
+        await assert.rejects(
+          getCareRequestQuotesHistoryByOwner(ownerId, {
+            cursor,
+            limit: 4,
+            status,
+          }),
+          assertAppError("INVALID_PAGE_PARAMETER", 400),
+        );
+      }
     });
   });
 

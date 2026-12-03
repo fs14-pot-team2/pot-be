@@ -555,7 +555,7 @@ export async function getCareRequestQuotesHistoryByOwner(
   query: CareRequestQuotesHistoryQuery,
 ) {
   if (query.cursor !== null) {
-    const careRequestHistory = await findCareRequestHistory(ownerId, query.cursor);
+    const careRequestHistory = await findCareRequestHistory(ownerId, query.cursor, query.status);
 
     if (!careRequestHistory) {
       throw new AppError("INVALID_PAGE_PARAMETER");
