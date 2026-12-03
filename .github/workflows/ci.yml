@@ -458,8 +458,12 @@ jobs:
 
   deploy-prod:
     name: deploy-prod
-    needs: [migrate-prod-db]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, integration-test]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.POT_PROD_EB_DEPLOY_ENABLED == 'true' &&
+      vars.POT_PROD_DEPLOY_ENABLED == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -469,6 +473,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 운영 DB 스키마 변경 여부 확인
+        env:
+          BASELINE_SHA: 4d4f075dbfe4e96f1b8c10b402fc2b8963fe6e63
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          git merge-base --is-ancestor "$BASELINE_SHA" "$DEPLOY_SHA"
+
+          if ! git diff --quiet "$BASELINE_SHA" "$DEPLOY_SHA" -- prisma/schema.prisma prisma/migrations/ prisma.config.ts; then
+            echo "운영 DB 관련 변경이 감지되어 배포를 중단합니다."
+            exit 1
+          fi
+
+          echo "운영 DB 관련 파일 변경 없음. 배포 진행 가능."
 
       - uses: actions/setup-node@v4
         with:
@@ -510,7 +532,7 @@ jobs:
         with:
           aws-region: ap-northeast-2
           application-name: pot-be
-          environment-name: pot-be-env
+          environment-name: Pot-be-env
           version-label: ${{ github.sha }}
           deployment-package-path: deploy.zip
           use-existing-application-version-if-available: true
