@@ -297,12 +297,16 @@ export function findOpenCareRequestQuotes(ownerId: bigint, db: DbClient = prisma
 export function findCareRequestHistory(
   ownerId: bigint,
   careRequestId: bigint,
+  status: CareRequestQuotesHistoryQuery["status"],
   db: DbClient = prisma,
 ) {
   return db.careRequest.findFirst({
     where: {
       id: careRequestId,
       ownerId,
+      status: status ?? {
+        in: [CareRequestStatus.MATCHED, CareRequestStatus.EXPIRED],
+      },
     },
     select: {
       id: true,
